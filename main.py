@@ -276,6 +276,93 @@ def bulk_import():
     print(f"Created {created} individual draft(s); skipped {skipped} case(s).")
     print("Each draft contains its own factual text. No report was sent to Facebook.")
 
+
+def prepare_multiple_cases_for_one_id():
+    """Prepare 1–20 separate drafts for distinct incidents involving one profile."""
+    print("\\nONE FACEBOOK ID — MULTIPLE DISTINCT INCIDENT DRAFTS")
+    url = input("Facebook profile/content URL (https://...): ").strip()
+    if not valid_facebook_url(url):
+        print("Invalid URL. Use an HTTPS facebook.com or fb.com address.")
+        return
+
+    try:
+        count = int(input("How many DISTINCT incidents to document? (1-20): ").strip())
+    except ValueError:
+        print("Enter a whole number from 1 to 20.")
+        return
+    if not 1 <= count <= 20:
+        print("Choose a number from 1 to 20.")
+        return
+
+    print("\\nREPORT CATEGORIES")
+    for key, (label, _) in CATEGORIES.items():
+        print(f" {key}. {label}")
+    choice = input("Category: ").strip()
+    if choice not in CATEGORIES:
+        print("Invalid category.")
+        return
+    category, guidance = CATEGORIES[choice]
+
+    print("\\nEach entry must describe a DIFFERENT, genuine incident involving this same ID.")
+    print("Do not split one incident into repeated entries or invent details.")
+    if input("Confirm these are distinct incidents supported by facts? (y/N): ").strip().lower() != "y":
+        print("Cancelled.")
+        return
+
+    cases = load_cases()
+    seen_facts = {
+        re.sub(r"\\s+", " ", str(c.get("facts", "")).strip()).casefold()
+        for c in cases if str(c.get("url", "")).rstrip("/").lower() == url.rstrip("/").lower()
+    }
+    DRAFT_DIR.mkdir(exist_ok=True)
+    created = 0
+    for index in range(1, count + 1):
+        print(f"\\nINCIDENT {index} OF {count}")
+        facts = input("Describe this distinct incident (required): ").strip()
+        normalized = re.sub(r"\\s+", " ", facts).casefold()
+        if not facts or normalized in seen_facts:
+            print("Skipped: description is empty or duplicates an existing description.")
+            continue
+        date_seen = input("Date observed (optional): ").strip()
+        evidence = input("Evidence filename/reference (optional): ").strip()
+
+        case_id = make_case_id() + "-" + str(index).zfill(2)
+        case = {
+            "case_id": case_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "category": category,
+            "url": url,
+            "facts": facts,
+            "date_seen": date_seen,
+            "evidence_reference": evidence,
+            "status": "Distinct incident draft — not submitted",
+            "source": "same-ID incident documentation",
+        }
+        cases.append(case)
+        seen_facts.add(normalized)
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", case_id)
+        draft = (
+            "NR FB REPORT — DISTINCT INCIDENT DRAFT ONLY\\n"
+            "==========================================\\n"
+            f"Case ID: {case_id}\\nCategory: {category}\\nProfile/content URL: {url}\\n"
+            f"Incident: {index} of {count}\\n"
+            f"Date observed: {date_seen or 'Not provided'}\\n\\n"
+            "FACTUAL DESCRIPTION\\n"
+            f"{facts}\\n\\n"
+            "EVIDENCE REFERENCE\\n"
+            f"{evidence or 'None provided'}\\n\\n"
+            f"Category guidance: {guidance}\\n\\n"
+            "STATUS: DRAFT ONLY — NOT SUBMITTED. This entry must represent a distinct "
+            "incident and should be reviewed individually through Facebook's official process.\\n"
+        )
+        (DRAFT_DIR / f"{safe_id}.txt").write_text(draft, encoding="utf-8")
+        created += 1
+
+    save_cases(cases)
+    print(f"\\nPrepared {created} distinct incident draft(s) for this one ID.")
+    print("No reports were sent to Facebook.")
+
+
 def export_cases():
     cases = load_cases()
     if not cases:
@@ -301,7 +388,8 @@ def main():
         print("[2] View saved case history")
         print("[3] Open official Facebook reporting pages")
         print("[4] Import TXT/CSV and create individual review drafts (max 20)")
-        print("[5] Export case history to CSV")
+        print("[5] Prepare 1–20 distinct incident drafts for ONE Facebook ID")
+        print("[6] Export case history to CSV")
         print("[0] Exit")
         choice = input("\nSelect: ").strip()
         if choice == "1":
@@ -313,12 +401,14 @@ def main():
         elif choice == "4":
             bulk_import()
         elif choice == "5":
+            prepare_multiple_cases_for_one_id()
+        elif choice == "6":
             export_cases()
         elif choice == "0":
             print("Goodbye.")
             break
         else:
-            print("Choose 1, 2, 3, 4, 5, or 0.")
+            print("Choose 1, 2, 3, 4, 5, 6, or 0.")
 
 if __name__ == "__main__":
     main()
