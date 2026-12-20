@@ -279,7 +279,7 @@ def bulk_import():
 
 def prepare_multiple_cases_for_one_id():
     """Prepare 1–20 separate drafts for distinct incidents involving one profile."""
-    print("\\nONE FACEBOOK ID — MULTIPLE DISTINCT INCIDENT DRAFTS")
+    print("\nONE FACEBOOK ID — MULTIPLE DISTINCT INCIDENT DRAFTS")
     url = input("Facebook profile/content URL (https://...): ").strip()
     if not valid_facebook_url(url):
         print("Invalid URL. Use an HTTPS facebook.com or fb.com address.")
@@ -294,7 +294,7 @@ def prepare_multiple_cases_for_one_id():
         print("Choose a number from 1 to 20.")
         return
 
-    print("\\nREPORT CATEGORIES")
+    print("\nREPORT CATEGORIES")
     for key, (label, _) in CATEGORIES.items():
         print(f" {key}. {label}")
     choice = input("Category: ").strip()
@@ -303,7 +303,7 @@ def prepare_multiple_cases_for_one_id():
         return
     category, guidance = CATEGORIES[choice]
 
-    print("\\nEach entry must describe a DIFFERENT, genuine incident involving this same ID.")
+    print("\nEach entry must describe a DIFFERENT, genuine incident involving this same ID.")
     print("Do not split one incident into repeated entries or invent details.")
     if input("Confirm these are distinct incidents supported by facts? (y/N): ").strip().lower() != "y":
         print("Cancelled.")
@@ -317,7 +317,7 @@ def prepare_multiple_cases_for_one_id():
     DRAFT_DIR.mkdir(exist_ok=True)
     created = 0
     for index in range(1, count + 1):
-        print(f"\\nINCIDENT {index} OF {count}")
+        print(f"\nINCIDENT {index} OF {count}")
         facts = input("Describe this distinct incident (required): ").strip()
         normalized = re.sub(r"\\s+", " ", facts).casefold()
         if not facts or normalized in seen_facts:
@@ -342,24 +342,24 @@ def prepare_multiple_cases_for_one_id():
         seen_facts.add(normalized)
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", case_id)
         draft = (
-            "NR FB REPORT — DISTINCT INCIDENT DRAFT ONLY\\n"
-            "==========================================\\n"
-            f"Case ID: {case_id}\\nCategory: {category}\\nProfile/content URL: {url}\\n"
-            f"Incident: {index} of {count}\\n"
-            f"Date observed: {date_seen or 'Not provided'}\\n\\n"
-            "FACTUAL DESCRIPTION\\n"
-            f"{facts}\\n\\n"
-            "EVIDENCE REFERENCE\\n"
-            f"{evidence or 'None provided'}\\n\\n"
-            f"Category guidance: {guidance}\\n\\n"
+            "NR FB REPORT — DISTINCT INCIDENT DRAFT ONLY\n"
+            "==========================================\n"
+            f"Case ID: {case_id}\nCategory: {category}\nProfile/content URL: {url}\n"
+            f"Incident: {index} of {count}\n"
+            f"Date observed: {date_seen or 'Not provided'}\n\n"
+            "FACTUAL DESCRIPTION\n"
+            f"{facts}\n\n"
+            "EVIDENCE REFERENCE\n"
+            f"{evidence or 'None provided'}\n\n"
+            f"Category guidance: {guidance}\n\n"
             "STATUS: DRAFT ONLY — NOT SUBMITTED. This entry must represent a distinct "
-            "incident and should be reviewed individually through Facebook's official process.\\n"
+            "incident and should be reviewed individually through Facebook's official process.\n"
         )
         (DRAFT_DIR / f"{safe_id}.txt").write_text(draft, encoding="utf-8")
         created += 1
 
     save_cases(cases)
-    print(f"\\nPrepared {created} distinct incident draft(s) for this one ID.")
+    print(f"\nPrepared {created} distinct incident draft(s) for this one ID.")
     print("No reports were sent to Facebook.")
 
 
