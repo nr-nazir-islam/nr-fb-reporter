@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
 NR FB Reporter
-A local helper for preparing accurate Facebook reports.
-It does NOT automate submissions, mass-report accounts, or access Facebook accounts.
+Prepares truthful Facebook reports and opens Facebook's official Help Center.
+It does not submit reports, mass-report accounts, or access Facebook accounts.
 """
 
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 import json
+import webbrowser
 
 DATA_FILE = Path("report_cases.json")
 FACEBOOK_HELP = "https://www.facebook.com/help/181495968648557"
@@ -55,6 +56,12 @@ def save_case(case):
     )
 
 
+def open_official_help():
+    print("\nOpening Facebook's official Help Center in your default browser...")
+    print("Facebook may require you to log in or may restrict some report forms.")
+    webbrowser.open(FACEBOOK_HELP)
+
+
 def prepare_report():
     print("\nReport categories:")
     for key, (name, _) in CATEGORIES.items():
@@ -89,10 +96,11 @@ def prepare_report():
     print(f"Profile/content: {profile_url}")
     print(f"Guidance: {guidance}")
     print(f"Saved locally to: {DATA_FILE.resolve()}")
-    print("\nNext step: open the profile/content on Facebook, use its Report option,")
+    print("\nOpen the profile/content on Facebook, use its Report option,")
     print("choose the most accurate reason, and submit only a truthful report.")
-    print(f"Facebook Help Center: {FACEBOOK_HELP}")
-    print("\nThis tool does not submit reports or contact Facebook automatically.")
+    print("This program cannot submit the report on your behalf.")
+    if input("\nOpen Facebook Help Center now? (y/N): ").strip().lower() == "y":
+        open_official_help()
 
 
 def show_history():
@@ -114,6 +122,7 @@ def main():
     print("=" * 42)
     print("1. Prepare a report")
     print("2. View local report history")
+    print("3. Open official Facebook Help Center")
     print("0. Exit")
     while True:
         choice = input("\nSelect: ").strip()
@@ -121,11 +130,13 @@ def main():
             prepare_report()
         elif choice == "2":
             show_history()
+        elif choice == "3":
+            open_official_help()
         elif choice == "0":
             print("Goodbye.")
             break
         else:
-            print("Choose 1, 2, or 0.")
+            print("Choose 1, 2, 3, or 0.")
 
 
 if __name__ == "__main__":
