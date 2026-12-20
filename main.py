@@ -131,6 +131,30 @@ def prepare_report():
         else:
             open_url(HELP_URL)
 
+
+FOUR_LISTS = {
+    "1": "Fake account",
+    "2": "Impersonation",
+    "3": "Scam or fraud",
+    "4": "Harassment or bullying",
+}
+
+def show_four_lists():
+    """Show saved local drafts grouped into four review lists."""
+    cases = load_cases()
+    print("\\nFOUR REVIEW LISTS — LOCAL DRAFTS ONLY")
+    for number, category in FOUR_LISTS.items():
+        matching = [c for c in cases if c.get("category") == category]
+        print(f"\\n[{number}] {category} — {len(matching)} case(s)")
+        if not matching:
+            print("  (empty)")
+            continue
+        for case in matching:
+            print(f"  {case.get('case_id', 'N/A')} | {case.get('url', '')}")
+            print(f"    Status: {case.get('status', 'Draft')}")
+    print("\\nThese lists organize drafts only; nothing is sent to Facebook.")
+
+
 def show_history():
     cases = load_cases()
     if not cases:
@@ -311,7 +335,7 @@ def prepare_multiple_cases_for_one_id():
 
     cases = load_cases()
     seen_facts = {
-        re.sub(r"\\s+", " ", str(c.get("facts", "")).strip()).casefold()
+        re.sub(r"\s+", " ", str(c.get("facts", "")).strip()).casefold()
         for c in cases if str(c.get("url", "")).rstrip("/").lower() == url.rstrip("/").lower()
     }
     DRAFT_DIR.mkdir(exist_ok=True)
@@ -319,7 +343,7 @@ def prepare_multiple_cases_for_one_id():
     for index in range(1, count + 1):
         print(f"\nINCIDENT {index} OF {count}")
         facts = input("Describe this distinct incident (required): ").strip()
-        normalized = re.sub(r"\\s+", " ", facts).casefold()
+        normalized = re.sub(r"\s+", " ", facts).casefold()
         if not facts or normalized in seen_facts:
             print("Skipped: description is empty or duplicates an existing description.")
             continue
@@ -390,6 +414,7 @@ def main():
         print("[4] Import TXT/CSV and create individual review drafts (max 20)")
         print("[5] Prepare 1–20 distinct incident drafts for ONE Facebook ID")
         print("[6] Export case history to CSV")
+        print("[7] View four complaint lists")
         print("[0] Exit")
         choice = input("\nSelect: ").strip()
         if choice == "1":
@@ -404,11 +429,13 @@ def main():
             prepare_multiple_cases_for_one_id()
         elif choice == "6":
             export_cases()
+        elif choice == "7":
+            show_four_lists()
         elif choice == "0":
             print("Goodbye.")
             break
         else:
-            print("Choose 1, 2, 3, 4, 5, 6, or 0.")
+            print("Choose 1, 2, 3, 4, 5, 6, 7, or 0.")
 
 if __name__ == "__main__":
     main()
