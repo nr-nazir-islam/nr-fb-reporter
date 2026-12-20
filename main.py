@@ -175,7 +175,7 @@ def extract_urls(file_path):
     found = []
     seen = set()
     for item in raw_urls:
-        for candidate in re.findall(r"https?://[^\\s,;]+", item.strip()):
+        for candidate in re.findall(r"https?://[^\s,;]+", item.strip()):
             candidate = candidate.rstrip(").]}>'\\"")
             if valid_facebook_url(candidate):
                 normalized = candidate.rstrip("/").lower()
@@ -185,7 +185,7 @@ def extract_urls(file_path):
     return found
 
 def bulk_import():
-    print("\\nBULK CASE IMPORT — LOCAL DRAFTS ONLY")
+    print("\nBULK CASE IMPORT — LOCAL DRAFTS ONLY")
     print("Import a TXT/CSV list of URLs you are authorized and have a genuine reason to review.")
     file_path = input("Path to .txt or .csv file: ").strip()
     try:
@@ -200,7 +200,7 @@ def bulk_import():
         print(f"Found {len(urls)} unique URLs. Safety limit is 20 per import; split the file into smaller batches.")
         return
 
-    print("\\nREPORT CATEGORIES")
+    print("\nREPORT CATEGORIES")
     for key, (label, _) in CATEGORIES.items():
         print(f" {key}. {label}")
     choice = input("Category number for this review batch: ").strip()
@@ -237,15 +237,15 @@ def bulk_import():
         cases.append(case)
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", case_id)
         draft = (
-            "NR FB REPORT — INDIVIDUAL REVIEW DRAFT ONLY\\n"
-            "=========================================\\n"
-            f"Case ID: {case_id}\\nCategory: {category}\\nContent URL: {url}\\n\\n"
-            "FACTS: Add a separate, accurate description after reviewing this specific URL.\\n"
-            "DATE OBSERVED: Add the date after individual review.\\n"
-            "EVIDENCE: Add a relevant evidence reference.\\n\\n"
-            f"Category guidance: {guidance}\\n\\n"
+            "NR FB REPORT — INDIVIDUAL REVIEW DRAFT ONLY\n"
+            "=========================================\n"
+            f"Case ID: {case_id}\nCategory: {category}\nContent URL: {url}\n\n"
+            "FACTS: Add a separate, accurate description after reviewing this specific URL.\n"
+            "DATE OBSERVED: Add the date after individual review.\n"
+            "EVIDENCE: Add a relevant evidence reference.\n\n"
+            f"Category guidance: {guidance}\n\n"
             "STATUS: NOT SUBMITTED. This file is only a local draft. Review individually; "
-            "do not submit duplicate, speculative, or coordinated reports.\\n"
+            "do not submit duplicate, speculative, or coordinated reports.\n"
         )
         (DRAFT_DIR / f"{safe_id}.txt").write_text(draft, encoding="utf-8")
         existing.add(url.rstrip("/").lower())
