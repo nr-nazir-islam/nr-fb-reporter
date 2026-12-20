@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 import json
 import re
+import csv
 import webbrowser
 
 ROOT = Path(__file__).resolve().parent
@@ -152,6 +153,123 @@ def open_reporting_page():
     else:
         print("Invalid choice.")
 
+
+def extract_urls(file_path):
+    """Read Facebook URLs from a local TXT or CSV file; never fetch remote pages."""
+    path = Path(file_path.strip().strip('"'))
+    if not path.is_file() or path.suffix.lower() not in {".txt", ".csv"}:
+        raise ValueError("Choose an existing .txt or .csv file.")
+    raw_urls = []
+    if path.suffix.lower() == ".txt":
+        raw_urls = path.read_text(encoding="utf-8-sig").splitlines()
+    else:
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            sample = handle.read(2048)
+            handle.seek(0)
+            try:
+                dialect = csv.Sniffer().sniff(sample)
+            except csv.Error:
+                dialect = csv.excel
+            for row in csv.reader(handle, dialect):
+                raw_urls.extend(row)
+    found = []
+    seen = set()
+    for item in raw_urls:
+        for candidate in re.findall(r"https?://[^\\s,;]+", item.strip()):
+            candidate = candidate.rstrip(").]}>'\\"")
+            if valid_facebook_url(candidate):
+                normalized = candidate.rstrip("/").lower()
+                if normalized not in seen:
+                    seen.add(normalized)
+                    found.append(candidate)
+    return found
+
+def bulk_import():
+    print("\\nBULK CASE IMPORT — LOCAL DRAFTS ONLY")
+    print("Import a TXT/CSV list of URLs you are authorized and have a genuine reason to review.")
+    file_path = input("Path to .txt or .csv file: ").strip()
+    try:
+        urls = extract_urls(file_path)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print("Import error:", exc)
+        return
+    if not urls:
+        print("No valid, unique Facebook URLs found.")
+        return
+    if len(urls) > 20:
+        print(f"Found {len(urls)} unique URLs. Safety limit is 20 per import; split the file into smaller batches.")
+        return
+
+    print("\\nREPORT CATEGORIES")
+    for key, (label, _) in CATEGORIES.items():
+        print(f" {key}. {label}")
+    choice = input("Category number for this review batch: ").strip()
+    if choice not in CATEGORIES:
+        print("Invalid category.")
+        return
+    category, guidance = CATEGORIES[choice]
+    print(f"Found {len(urls)} unique URLs. Each will be saved as an unsubmitted draft.")
+    if input("Confirm these are genuine, individually reviewable concerns? (y/N): ").strip().lower() != "y":
+        print("Import cancelled.")
+        return
+
+    cases = load_cases()
+    existing = {str(x.get("url", "")).rstrip("/").lower() for x in cases}
+    DRAFT_DIR.mkdir(exist_ok=True)
+    created = 0
+    skipped = 0
+    for url in urls:
+        if url.rstrip("/").lower() in existing:
+            skipped += 1
+            continue
+        case_id = make_case_id() + "-" + str(created + 1).zfill(2)
+        case = {
+            "case_id": case_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "category": category,
+            "url": url,
+            "facts": "",
+            "date_seen": "",
+            "evidence_reference": "",
+            "status": "Needs individual review — not submitted",
+            "source": "bulk local import",
+        }
+        cases.append(case)
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", case_id)
+        draft = (
+            "NR FB REPORT — INDIVIDUAL REVIEW DRAFT ONLY\\n"
+            "=========================================\\n"
+            f"Case ID: {case_id}\\nCategory: {category}\\nContent URL: {url}\\n\\n"
+            "FACTS: Add a separate, accurate description after reviewing this specific URL.\\n"
+            "DATE OBSERVED: Add the date after individual review.\\n"
+            "EVIDENCE: Add a relevant evidence reference.\\n\\n"
+            f"Category guidance: {guidance}\\n\\n"
+            "STATUS: NOT SUBMITTED. This file is only a local draft. Review individually; "
+            "do not submit duplicate, speculative, or coordinated reports.\\n"
+        )
+        (DRAFT_DIR / f"{safe_id}.txt").write_text(draft, encoding="utf-8")
+        existing.add(url.rstrip("/").lower())
+        created += 1
+
+    save_cases(cases)
+    print(f"Created {created} individual draft(s); skipped {skipped} duplicate(s).")
+    print("Every draft still needs its own factual description and evidence review.")
+    print("No report was sent to Facebook.")
+
+def export_cases():
+    cases = load_cases()
+    if not cases:
+        print("No cases to export.")
+        return
+    output = ROOT / "report_cases_export.csv"
+    fields = ["case_id", "created_at", "category", "url", "facts",
+              "date_seen", "evidence_reference", "status", "source"]
+    with output.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(cases)
+    print("CSV export saved:", output)
+
 def main():
     print("=" * 48)
     print("                 NR FB REPORTER")
@@ -162,6 +280,8 @@ def main():
         print("\n[1] Prepare a report draft")
         print("[2] View saved case history")
         print("[3] Open official Facebook reporting pages")
+        print("[4] Import TXT/CSV and create individual review drafts (max 20)")
+        print("[5] Export case history to CSV")
         print("[0] Exit")
         choice = input("\nSelect: ").strip()
         if choice == "1":
@@ -170,11 +290,15 @@ def main():
             show_history()
         elif choice == "3":
             open_reporting_page()
+        elif choice == "4":
+            bulk_import()
+        elif choice == "5":
+            export_cases()
         elif choice == "0":
             print("Goodbye.")
             break
         else:
-            print("Choose 1, 2, 3, or 0.")
+            print("Choose 1, 2, 3, 4, 5, or 0.")
 
 if __name__ == "__main__":
     main()
