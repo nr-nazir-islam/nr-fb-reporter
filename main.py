@@ -185,8 +185,8 @@ def extract_urls(file_path):
     return found
 
 def bulk_import():
-    print("\nBULK CASE IMPORT — LOCAL DRAFTS ONLY")
-    print("Import a TXT/CSV list of URLs you are authorized and have a genuine reason to review.")
+    print("\nBULK CASE IMPORT — INDIVIDUAL DRAFTS ONLY")
+    print("Import URLs you are authorized and have a genuine reason to review.")
     file_path = input("Path to .txt or .csv file: ").strip()
     try:
         urls = extract_urls(file_path)
@@ -196,19 +196,28 @@ def bulk_import():
     if not urls:
         print("No valid, unique Facebook URLs found.")
         return
-    if len(urls) > 20:
-        print(f"Found {len(urls)} unique URLs. Safety limit is 20 per import; split the file into smaller batches.")
+
+    print(f"Found {len(urls)} unique URL(s).")
+    try:
+        batch_size = int(input("How many cases to prepare in this batch? (1-20): ").strip())
+    except ValueError:
+        print("Enter a whole number from 1 to 20.")
         return
+    if not 1 <= batch_size <= 20:
+        print("Batch size must be between 1 and 20.")
+        return
+    urls = urls[:batch_size]
 
     print("\nREPORT CATEGORIES")
     for key, (label, _) in CATEGORIES.items():
         print(f" {key}. {label}")
-    choice = input("Category number for this review batch: ").strip()
+    choice = input("Category for this review batch: ").strip()
     if choice not in CATEGORIES:
         print("Invalid category.")
         return
     category, guidance = CATEGORIES[choice]
-    print(f"Found {len(urls)} unique URLs. Each will be saved as an unsubmitted draft.")
+    print(f"Preparing up to {len(urls)} separate draft(s).")
+    print("You must enter a distinct factual description for each URL.")
     if input("Confirm these are genuine, individually reviewable concerns? (y/N): ").strip().lower() != "y":
         print("Import cancelled.")
         return
@@ -222,15 +231,25 @@ def bulk_import():
         if url.rstrip("/").lower() in existing:
             skipped += 1
             continue
+
+        print(f"\nCASE {created + 1} — {url}")
+        facts = input("Specific facts for THIS URL (required): ").strip()
+        if not facts:
+            print("Skipped: a case-specific factual description is required.")
+            skipped += 1
+            continue
+        date_seen = input("Date observed (optional): ").strip()
+        evidence = input("Evidence filename/reference (optional): ").strip()
+
         case_id = make_case_id() + "-" + str(created + 1).zfill(2)
         case = {
             "case_id": case_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "category": category,
             "url": url,
-            "facts": "",
-            "date_seen": "",
-            "evidence_reference": "",
+            "facts": facts,
+            "date_seen": date_seen,
+            "evidence_reference": evidence,
             "status": "Needs individual review — not submitted",
             "source": "bulk local import",
         }
@@ -239,22 +258,23 @@ def bulk_import():
         draft = (
             "NR FB REPORT — INDIVIDUAL REVIEW DRAFT ONLY\n"
             "=========================================\n"
-            f"Case ID: {case_id}\nCategory: {category}\nContent URL: {url}\n\n"
-            "FACTS: Add a separate, accurate description after reviewing this specific URL.\n"
-            "DATE OBSERVED: Add the date after individual review.\n"
-            "EVIDENCE: Add a relevant evidence reference.\n\n"
+            f"Case ID: {case_id}\nCategory: {category}\nContent URL: {url}\n"
+            f"Date observed: {date_seen or 'Not provided'}\n\n"
+            "FACTUAL DESCRIPTION FOR THIS CASE\n"
+            f"{facts}\n\n"
+            "EVIDENCE REFERENCE\n"
+            f"{evidence or 'None provided'}\n\n"
             f"Category guidance: {guidance}\n\n"
-            "STATUS: NOT SUBMITTED. This file is only a local draft. Review individually; "
-            "do not submit duplicate, speculative, or coordinated reports.\n"
+            "STATUS: NOT SUBMITTED. Verify this case individually and use Facebook's "
+            "official reporting process only if the facts support a genuine policy concern.\n"
         )
         (DRAFT_DIR / f"{safe_id}.txt").write_text(draft, encoding="utf-8")
         existing.add(url.rstrip("/").lower())
         created += 1
 
     save_cases(cases)
-    print(f"Created {created} individual draft(s); skipped {skipped} duplicate(s).")
-    print("Every draft still needs its own factual description and evidence review.")
-    print("No report was sent to Facebook.")
+    print(f"Created {created} individual draft(s); skipped {skipped} case(s).")
+    print("Each draft contains its own factual text. No report was sent to Facebook.")
 
 def export_cases():
     cases = load_cases()
