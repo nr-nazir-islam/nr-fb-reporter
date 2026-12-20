@@ -12,7 +12,7 @@ A Python command-line assistant for organizing accurate Facebook policy-report c
 - Opens Facebook's official Help Center or impersonation form.
 - Imports Facebook URLs from a local TXT/CSV file, removes duplicates, and lets you choose the number of cases to prepare in the current batch (1–20).
 - During batch preparation, asks for a distinct factual description for every URL; optional date and evidence-reference text can also be entered separately.
-- Exports saved case history to `report_cases_export.csv`.
+- Organizes saved cases into four local review lists: Fake account, Impersonation, Scam/Fraud, and Harassment/Bullying (menu option 7).\n- Exports saved case history to `report_cases_export.csv`.
 - Uses only Python's standard library; no third-party packages required.
 
 ## Run
@@ -37,6 +37,6 @@ The importer skips URLs already present in the local case history.
 
 ## Important
 
-This is a **local report case manager**, not an automated reporting bot. It does not scrape Facebook, log in, collect credentials/cookies, submit reports, automate browser actions, coordinate reporting, or bypass Facebook's safeguards. Batch size controls only how many separate local case drafts are prepared in one run; it does not send reports as a batch. Every draft requires its own factual description and individual review. Facebook controls its reporting process and may require an account or additional verification.
+This is a **local report case manager**, not an automated reporting bot. It does not include proxy rotation, VPN rotation, IP masking, or routing intended to evade platform rate limits or enforcement. It does not scrape Facebook, log in, collect credentials/cookies, submit reports, automate browser actions, coordinate reporting, or bypass Facebook's safeguards. Batch size controls only how many separate local case drafts are prepared in one run; it does not send reports as a batch. Every draft requires its own factual description and individual review. Facebook controls its reporting process and may require an account or additional verification.
 
 Only submit accurate reports about content that genuinely violates platform rules. Do not use this tool to target, harass, or coordinate reports against someone.
