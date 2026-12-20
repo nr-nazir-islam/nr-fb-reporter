@@ -142,7 +142,7 @@ FOUR_LISTS = {
 def show_four_lists():
     """Show saved local drafts grouped into four review lists."""
     cases = load_cases()
-    print("\\nFOUR REVIEW LISTS — LOCAL DRAFTS ONLY")
+    print("\nFOUR REVIEW LISTS — LOCAL DRAFTS ONLY")
     for number, category in FOUR_LISTS.items():
         matching = [c for c in cases if c.get("category") == category]
         print(f"\\n[{number}] {category} — {len(matching)} case(s)")
@@ -152,7 +152,7 @@ def show_four_lists():
         for case in matching:
             print(f"  {case.get('case_id', 'N/A')} | {case.get('url', '')}")
             print(f"    Status: {case.get('status', 'Draft')}")
-    print("\\nThese lists organize drafts only; nothing is sent to Facebook.")
+    print("\nThese lists organize drafts only; nothing is sent to Facebook.")
 
 
 def show_history():
