@@ -401,6 +401,64 @@ def export_cases():
         writer.writerows(cases)
     print("CSV export saved:", output)
 
+
+PROXY_CONFIG = ROOT / "proxy_config.json"
+
+def load_proxy_config():
+    if not PROXY_CONFIG.exists():
+        return {"enabled": False, "proxy_url": ""}
+    try:
+        value = json.loads(PROXY_CONFIG.read_text(encoding="utf-8"))
+        if isinstance(value, dict):
+            return {"enabled": bool(value.get("enabled")), "proxy_url": str(value.get("proxy_url", ""))}
+    except (OSError, json.JSONDecodeError):
+        print("Warning: proxy configuration could not be read.")
+    return {"enabled": False, "proxy_url": ""}
+
+def proxy_routing_menu():
+    """Store a manual HTTP(S) proxy profile for future authorized network tools.
+    This draft-only application does not send Facebook requests or route reports.
+    """
+    config = load_proxy_config()
+    print("\\nNR PROXY ROUTING — MANUAL NETWORK CONFIGURATION")
+    print("This setting does not change Facebook reporting or bypass platform limits.")
+    print("Supported here: HTTP / HTTPS proxy endpoint (no embedded credentials).")
+    print("Current status:", "CONFIGURED" if config["enabled"] and config["proxy_url"] else "DISABLED")
+    if config["proxy_url"]:
+        parsed = urlparse(config["proxy_url"])
+        print("Proxy endpoint:", f"{parsed.scheme}://{parsed.hostname}:{parsed.port or (443 if parsed.scheme == 'https' else 80)}")
+    print("\\n[1] Configure / replace proxy")
+    print("[2] Disable proxy profile")
+    print("[0] Back")
+    choice = input("Select: ").strip()
+    if choice == "1":
+        value = input("Proxy URL (example: http://127.0.0.1:8080): ").strip()
+        try:
+            parsed = urlparse(value)
+            valid = (
+                parsed.scheme in {"http", "https"}
+                and bool(parsed.hostname)
+                and parsed.port is not None
+                and parsed.username is None
+                and parsed.password is None
+                and parsed.path in {"", "/"}
+                and not parsed.query and not parsed.fragment
+            )
+        except ValueError:
+            valid = False
+        if not valid:
+            print("Invalid endpoint. Use http://host:port or https://host:port; do not include credentials.")
+            return
+        config = {"enabled": True, "proxy_url": value}
+        PROXY_CONFIG.write_text(json.dumps(config, indent=2), encoding="utf-8")
+        print("Proxy profile saved locally. It is not used to route Facebook reports.")
+    elif choice == "2":
+        PROXY_CONFIG.write_text(json.dumps({"enabled": False, "proxy_url": ""}, indent=2), encoding="utf-8")
+        print("Proxy profile disabled.")
+    elif choice != "0":
+        print("Invalid choice.")
+
+
 def main():
     print("=" * 48)
     print("                 NR FB REPORTER")
@@ -415,6 +473,7 @@ def main():
         print("[5] Prepare 1–20 distinct incident drafts for ONE Facebook ID")
         print("[6] Export case history to CSV")
         print("[7] View four complaint lists")
+        print("[8] NR Proxy Routing settings")
         print("[0] Exit")
         choice = input("\nSelect: ").strip()
         if choice == "1":
@@ -431,11 +490,13 @@ def main():
             export_cases()
         elif choice == "7":
             show_four_lists()
+        elif choice == "8":
+            proxy_routing_menu()
         elif choice == "0":
             print("Goodbye.")
             break
         else:
-            print("Choose 1, 2, 3, 4, 5, 6, 7, or 0.")
+            print("Choose 1, 2, 3, 4, 5, 6, 7, 8, or 0.")
 
 if __name__ == "__main__":
     main()
